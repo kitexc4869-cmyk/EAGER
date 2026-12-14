@@ -1,0 +1,132 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Seattle · AIS encounter replay</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f4f5;color:#182f42;font:15px/1.55 "Segoe UI","Microsoft YaHei",Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1240px;margin:auto;padding:25px 30px 20px}
+h1,h2,p{margin:0}header,.row,.end{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:29px;letter-spacing:-.7px;margin:4px 0 2px;font-weight:680}h2{font-size:16px;font-weight:650}small,.muted,footer{font-size:13px;color:#576c7e}.over{font-size:11px;letter-spacing:2px;color:#127263;font-weight:750}
+button,select{color:inherit;background:white;cursor:pointer;border:1px solid #d6dfe5;border-radius:8px;padding:7px 13px;font:inherit;font-size:13px;font-weight:600}button:hover,select:hover{background:#e7eff3}button:focus-visible,select:focus-visible{outline:3px solid #77cacc}
+.boxes{display:grid;grid-template-columns:1.03fr 1fr;gap:16px;margin:20px 0 16px}.panel{background:white;padding:18px 21px;border:1px solid #dbe2e6;border-radius:15px;min-width:0}.map{background:#102a3c;color:#f7fbff;border-color:#102a3c;position:relative}.map small{color:#b2c7d0}
+#space,#curve,#loss{width:100%;display:block}#space{height:400px}#curve{height:auto;cursor:crosshair;margin:3px 0 5px}
+#sec{font:600 17px Consolas,monospace;color:#cce9e6;white-space:nowrap}
+.key{display:flex;align-items:center;gap:16px;font-size:12px;flex-wrap:wrap}.key span:before{content:"";display:inline-block;background:var(--c);width:11px;height:4px;border-radius:3px;margin:0 6px 3px 0}
+#play{background:#69dfcb;color:#0b3340;border:0;min-width:80px}.controls{display:flex;gap:11px;align-items:center;margin:10px 0 12px}#scrub{flex:1;width:0;accent-color:#60d2be}#rate{color:white;background:#1e3e51;border-color:#496373;padding:6px 6px}
+#points{display:grid;grid-template-columns:1fr 1fr;gap:15px;padding-top:10px;border-top:1px solid #365060}#points strong{font-size:20px;font-weight:600}
+.right{display:flex;flex-direction:column;gap:14px;min-width:0}.chart{flex:0 0 auto}.comparison{flex:1;display:flex;flex-direction:column;justify-content:space-between}.comparison{padding-bottom:15px}.comparison h2{margin-bottom:8px}
+.trow{display:grid;grid-template-columns:1.75fr 1fr 1fr .8fr;gap:8px;align-items:center;text-align:right;width:100%;padding:12px 10px;border:1px solid transparent;font-size:14px;font-weight:500}button.trow{background:#fff;margin:2px 0}button.trow.on,button.trow:hover{background:#f0f7f5;border-color:#a3d4ca}.trow>span:first-child{text-align:left}.trow .dot{display:inline-block;border-radius:50%;width:10px;height:10px;margin-right:7px}.thead{font-size:12px;color:#677986;padding:7px 10px;border-bottom:1px solid #e6ebed}.status{white-space:nowrap;font-size:12px;color:#a64a31}.pass{color:#077063}
+#note{padding-top:6px;font-size:12px;color:#516578}.bottom{display:grid;grid-template-columns:1.05fr 1fr;gap:25px}.numbers{display:flex;gap:29px;margin:14px 0 10px}.numbers strong{font-size:23px;font-weight:620;display:block}.numbers small{display:block}.body{font-size:13px;color:#475f6e;margin:6px 0 3px}
+#loss{max-height:121px}.training{border-left:1px solid #dce6e8;padding-left:24px}
+footer{margin:14px 3px;text-align:center;font-size:12px}.foot{display:flex;align-items:center;gap:14px}#lang{white-space:nowrap}#space g text{paint-order:stroke;stroke:#102a3c;stroke-width:4;stroke-linejoin:round}
+#download{font-size:13px;font-weight:600;color:#116b6c;text-decoration:none}
+@media(max-width:910px){main{padding:16px}.boxes,.bottom{grid-template-columns:1fr}.training{border-left:0;border-top:1px solid #dce6e8;padding:14px 0 0}.boxes{margin:14px 0}.panel{padding:15px}.numbers{gap:20px}.foot{flex-wrap:wrap;justify-content:flex-end}h1{font-size:24px}#space{height:min(87vw,428px)}}
+@media(max-width:510px){main{padding:10px}.trow{font-size:12px;gap:4px;padding:8px 3px;grid-template-columns:1.65fr 1fr 1fr .72fr}.trow .dot{margin-right:4px;width:7px;height:7px}.numbers{gap:14px}.numbers strong{font-size:20px}.key{gap:9px}.over{font-size:10px}.row{flex-wrap:wrap}.map .row{flex-wrap:nowrap}.map h2{font-size:15px}#download{display:none}.controls{gap:6px}h1{font-size:21px}#points strong{font-size:18px}}
+#detail{font-size:13px;color:#c9dbe4;line-height:1.65;padding:12px 0 0;margin-top:13px;border-top:1px solid #365060}
+#closest{display:block;font-weight:650;color:#d8f1ed;margin:1px 0 4px}
+#legend{gap:5px 16px;font-size:12px}
+#runs button[aria-pressed=true]{background:#e9f5f3}
+#runs button span b{font-weight:550}
+.row.controls-top{gap:6px}
+#which{max-width:53%}
+@media(max-width:510px){.thead{font-size:11px}.trow>span:first-child{font-size:11.5px}.status{font-size:11px}#detail{font-size:12px}}
+</style></head><body><main>
+<header><div><div class="over">SEATTLE &nbsp; / &nbsp; 24 MAY 2025 &nbsp; / &nbsp; AIS</div>
+<h1 data-t="三船会遇仿真回放|Three-vessel encounter replay"></h1><p class="muted" data-t="同一组 AIS 目标船轨迹，回放三种达到间距要求的控制方案。|Three selected policies that met the clearance criterion on the same AIS encounter."></p></div>
+<div class="foot"><a id="download" download="separations.csv" data-t="导出间距 CSV ↓|Export distances ↓"></a><button id="lang">English</button></div></header>
+<div class="boxes">
+<section class="panel map"><div class="row"><h2 id="mode"></h2><span id="sec"></span></div>
+<div class="key" style="margin-top:9px"><span style="--c:#74e3ce" data-t="本船 OS|Own ship"></span><span style="--c:#ffbc66" data-t="目标 T1|Target T1"></span><span style="--c:#a7bafa" data-t="目标 T2|Target T2"></span><small data-t="虚线圈为 0.30 海里|Dashed ring · 0.30 nmi"></small></div>
+<svg id="space" viewBox="0 0 512 410" role="img" aria-label="Local trajectories"></svg>
+<div class="controls"><button id="play"></button><input id="scrub" aria-label="Time in seconds" type="range" min="0" max="300" step="1"><select id="rate" aria-label="Playback speed"><option>1×</option><option>5×</option><option selected>10×</option><option>20×</option></select></div>
+<div id="points"><div><small>OS – T1</small><br><strong id="d1"></strong> <small>nmi</small></div><div><small>OS – T2</small><br><strong id="d2"></strong> <small>nmi</small></div></div><div id="detail"><strong id="closest"></strong><span id="explain"></span></div></section>
+<div class="right">
+<section class="panel chart"><div class="row"><h2 data-t="船间距变化|Separation over time"></h2><select id="which" aria-label="Pair"></select></div>
+<svg id="curve" viewBox="0 0 510 224" role="img" aria-label="Separation in nautical miles"></svg><div class="key" id="legend"></div></section>
+<section class="panel comparison"><h2 data-t="全时段最小间距（海里）|Minimum separation over 300 s (nmi)"></h2>
+<div class="trow thead"><span data-t="控制方式|Policy"></span><span>OS–T1</span><span>OS–T2</span><span data-t="判定|Result"></span></div>
+<div id="runs"></div>
+<div id="note"></div></section></div>
+</div>
+<div class="bottom panel"><section><h2 data-t="独立测试日的预测表现|Distance forecasts on the held-out day"></h2><div class="numbers" id="metrics"></div>
+<p class="body" id="info"></p></section><section class="training"><div class="row"><h2 data-t="训练与验证损失|Training and validation loss"></h2><div class="key"><span style="--c:#126d93" data-t="训练|Train"></span><span style="--c:#c27e22" data-t="验证|Validation"></span></div></div>
+<svg id="loss" viewBox="0 0 495 121" role="img" aria-label="Training loss"></svg></section></div>
+<footer data-t="独立演示 · 目标船轨迹由 AIS 插值得到 · 仅展示选定样例，不能据此估算成功率或复现论文图 13。请勿用于航行决策。|Selected examples with interpolated AIS tracks. No success rate can be inferred. This demo does not reproduce Figure 13. Do not use for navigation."></footer>
+</main><script>
+const D=__PAYLOAD__, M=['one_turn','robust_gat','buffered'], palette=['#2874b3','#007e63','#8460a3'], names=[['恒速单次改向','Single turn'],['GAT 约束控制','Constrained GAT'],['GAT + 余量','GAT + buffer']];
+let lang=0,selected=1,t=180,playing=false,last=0,ft=t;
+const $=id=>document.getElementById(id), tr=(cn,en)=>lang?en:cn, fx=(x,d=4)=>Number(x).toFixed(d), label=i=>names[i][lang];
+const line=(x,y,a,b,c,w=1,ds='')=>'<line x1="'+x+'" y1="'+y+'" x2="'+a+'" y2="'+b+'" stroke="'+c+'" stroke-width="'+w+'" stroke-dasharray="'+ds+'"/>';
+const text=(x,y,s,c='#627687',align='middle',fs=11)=>'<text x="'+x+'" y="'+y+'" fill="'+c+'" text-anchor="'+align+'" font-size="'+fs+'">'+s+'</text>';
+const path=(pts,c,width=2,dash='',opacity=1)=>'<polyline fill="none" stroke="'+c+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round" opacity="'+opacity+'" stroke-dasharray="'+dash+'" points="'+pts.map(p=>p.join(',')).join(' ')+'"/>';
+const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>';
+const nm=D.info.metrics, chartX=i=>40+449*i/300;
+const X=x=>238+232*x, Y=y=>250-232*y;
+const points=m=>D.geo.map(r=>[X(r[m+'_x_nmi']),Y(r[m+'_y_nmi'])]);
+const all=Object.fromEntries([...M,'t1','t2'].map(m=>[m,points(m)]));
+function ship(x,y,a,c,name,offset){return '<g transform="translate('+x+' '+y+')"><path transform="rotate('+a+')" d="M0 -12 L5 -3 L5 8 L-5 8 L-5 -3 Z" stroke="#102a3c" stroke-width="1.5" fill="'+c+'"/>'+text(offset,offset<0?-8:-10,name,c,offset<0?'end':'start',13)+'</g>'}
+let grid='';
+for(let x=-.75;x<=1;x+=.25) grid+=line(X(x),13,X(x),382,'#254354',1);
+for(let y=-.5;y<=1;y+=.25) grid+=line(10,Y(y),501,Y(y),'#254354',1);
+function map(){
+ let mode=M[selected], o=all[mode][t], cols=['#74e3ce','#ffbc66','#a7bafa'], v=grid;
+ v+='<circle cx="'+o[0]+'" cy="'+o[1]+'" r="'+(.3*232)+'" fill="#69dfcb" fill-opacity=".035" stroke="#5ac8ba" stroke-dasharray="5 5"/>';
+ let items=[mode,'t1','t2'];
+ items.forEach((m,i)=>{v+=path(all[m],cols[i],1.45,'4 5',.6)+path(all[m].slice(0,t+1),cols[i],2.5);let p=all[m][0];v+=dot(...p,3,cols[i]);});
+ items.forEach((m,i)=>{let p=all[m][t],a=all[m][Math.max(0,t-1)],b=all[m][Math.min(t+1,300)];
+ v+=ship(...p,i?Math.atan2(b[0]-a[0],a[1]-b[1])*180/Math.PI:D.geo[t][m+'_heading_deg'],cols[i],['OS','T1','T2'][i],i?15:-16)});
+ v+=line(13,393,13+58,393,'#c1d1d9',2)+text(80,397,'0.25 nmi','#aec5ce','start')+text(496,397,tr('局部坐标 · 初始航向朝上','Local frame · initial course up'),'#aec5ce','end',11.5);
+ $('space').innerHTML=v;
+ $('sec').textContent=String(t).padStart(3,'0')+' / 300 s';
+ for(let i of [1,2]){let a=D.sep[t][mode+'_os_t'+i+'_nmi'];$('d'+i).textContent=fx(a);$('d'+i).style.color=a<.3?'#ffc490':'#ffffff'}
+}
+let baseGraph='',wy=null,series;
+function graph(){
+ let pair=$('which').selectedIndex;series=M.map(m=>D.sep.map(r=>{let a=r[m+'_os_t1_nmi'],b=r[m+'_os_t2_nmi'];return pair===1?a:pair===2?b:Math.min(a,b)}));
+ let max=pair===2?1.2:.8;wy=y=>190-(y/max)*165;let v='';
+ for(let i=0;i<=Math.round(max*5);i++){let y=wy(i/5);v+=line(40,y,489,y,'#e5eaee')+text(30,y+4,fx(i/5,1),'#687c8a','end',12)}
+ for(let i=0;i<=300;i+=60)v+=text(chartX(i),211,i);
+ v+=text(14,12,'nmi')+text(507,211,'s')+line(40,wy(.3),489,wy(.3),'#c25147',1.4,'5 4')+text(45,wy(.3)-6,'0.30','#b3443a','start',12);
+ M.map((_,i)=>i).sort((a,b)=>Number(a===selected)-Number(b===selected)).forEach(i=>{v+=path(series[i].map((q,k)=>[chartX(k),wy(q)]),palette[i],selected===i?3.1:1.8,'',i===selected?1:.73)});
+ baseGraph=v;
+}
+function cursor(){
+ let x=chartX(t);$('curve').innerHTML=baseGraph+line(x,19,x,191,'#718391',1,'3 3')+series.map((s,i)=>dot(x,wy(s[t]),3.2,palette[i])).join('')+dot(x,wy(series[selected][t]),5,'white')+dot(x,wy(series[selected][t]),3.9,palette[selected])+text(x,13,t+' s','#294657','middle',12);
+}
+function show(){t=Math.round(ft);$('scrub').value=t;map();cursor()}
+let frame;function setPlay(v){cancelAnimationFrame(frame);playing=v;last=0;$('play').textContent=v?tr('暂停','Pause'):t==300?tr('重播','Replay'):tr('播放','Play');if(v)frame=requestAnimationFrame(tick)}
+function tick(now){if(!playing)return;if(last)ft=Math.min(300,ft+(now-last)*parseInt($('rate').value)/1000);last=now;if(Math.round(ft)!=t)show();if(ft>=300)setPlay(false);else frame=requestAnimationFrame(tick)}
+function change(){
+ $('mode').textContent=label(selected);
+ const summary=m=>D.summary.filter(row=>row.run===m);
+ const closest=summary(M[selected]).sort((a,b)=>a.linear_min_nmi-b.linear_min_nmi)[0];
+ const details=[
+  ['在 0 秒时根据初始速度选择满足预测间距的最小改向角。转至选定航向后保持直航，全程航速不变。','One decision at 0 s selects the smallest course change that meets predicted clearance. Speed stays constant and the ship holds the new course after turning.'],
+  ['每 10 秒结合已观测到的目标船速度，检查各候选动作的预计间距，再用 GAT 评分选择动作。','Every 10 s the planner tests candidate actions against the target velocities observed so far, then uses GAT scores to weight its choice.'],
+  ['根据验证集误差增加规划余量。评分阈值仍为 0.30 海里。','An exploratory run adds a planning buffer estimated on validation data. The scoring threshold stays at 0.30 nmi.']
+ ];
+ $('closest').textContent='OS–'+closest.target+'  ·  '+fx(closest.linear_min_s,1)+' s  ·  '+tr('最小间距 ','Minimum ')+fx(closest.linear_min_nmi)+' nmi';
+ $('explain').textContent=details[selected][lang];
+ $('runs').innerHTML=M.map((m,i)=>{
+ const [a,b]=summary(m).sort((x,y)=>x.target.localeCompare(y.target));
+ return '<button class="trow '+(i===selected?'on':'')+'" onclick="selected='+i+';change()" aria-pressed="'+(i===selected)+'"><span><i class="dot" style="background:'+palette[i]+'"></i>'+label(i)+'</span><b>'+fx(a.linear_min_nmi)+'</b><b>'+fx(b.linear_min_nmi)+'</b><span class="status '+(a.pass_run?'pass':'')+'">'+(a.pass_run?tr('通过','Pass'):tr('未通过','Fail'))+'</span></button>'}).join('');
+ $('note').textContent=tr('点击任一行切换回放。两组间距在 0–300 秒内均须达到 0.30 海里，包含两个端点和采样点之间的线性航段。','Select a row to replay it. Both separations must stay at or above 0.30 nmi for 0–300 s, including the endpoints and every interpolated segment.');
+ $('legend').innerHTML=M.map((m,i)=>'<span style="--c:'+palette[i]+'">'+label(i)+'</span>').join('');
+ graph();show()
+}
+function render(){
+ document.documentElement.lang=lang?'en':'zh';$('lang').textContent=lang?'中文':'English';
+ document.querySelectorAll('[data-t]').forEach(e=>e.textContent=e.dataset.t.split('|')[lang]);
+ let current=Math.max(0,$('which').selectedIndex);$('which').innerHTML=[tr('最近目标','Nearest'),'OS – T1','OS – T2'].map(v=>'<option>'+v+'</option>').join('');$('which').selectedIndex=current;
+ $('metrics').innerHTML=[[nm.test.n.toLocaleString('en-US'),tr('测试船对窗口','Test windows')],[fx(nm.test.accuracy*100,2)+'%',tr('三分类准确率','Accuracy')],[fx(nm.test.macro_f1*100,2)+'%',tr('宏平均 F1','Macro F1')]].map(i=>'<div><strong>'+i[0]+'</strong><small>'+i[1]+'</small></div>').join('');
+ $('info').textContent=tr('用 5 月 20–22 日训练，23 日验证，24 日测试。根据未来 300 秒的最小间距划分三档，分界为 0.30 和 0.60 海里。标签来自 AIS 位置插值，不代表专家风险等级。','Train May 20–22, validate May 23, test May 24. The labels use the minimum interpolated distance over the next 300 s, split at 0.30 and 0.60 nmi. No expert risk grades are used.');
+ let x=i=>33+441*(i-1)/(D.loss.length-1), y=v=>95-(v-.4)*190, u='';
+ for(let k of [.4,.6,.8])u+=text(25,y(k)+4,k,'#6c8090','end')+line(33,y(k),475,y(k),'#e1e8ed');
+ for(let k of [1,10,20,30,40])if(k<=D.loss.length)u+=text(x(k),111,k);
+ let ex=x(D.info.best_epoch);u+=line(ex,7,ex,95,'#6c8496',1,'3 3')+text(ex-7,15,tr('最佳轮次 ','Best epoch ')+D.info.best_epoch,'#3e6175','end',12);
+ ['train_nll','validation_nll'].forEach((k,i)=>{u+=path(D.loss.map(r=>[x(r.epoch),y(r[k])]),['#126d93','#c27e22'][i],2)});u+=dot(ex,y(D.info.validation_nll),3.5,'#b56c14');
+ $('loss').innerHTML=u;change();setPlay(false)
+}
+$('lang').onclick=()=>{lang=1-lang;render()};
+$('curve').onclick=e=>{const z=$('curve').getBoundingClientRect();ft=Math.max(0,Math.min(300,Math.round(((e.clientX-z.left)*510/z.width-40)/449*300)));show();setPlay(false)};
+$('scrub').oninput=e=>{ft=+e.target.value;show();setPlay(false)};
+$('which').onchange=()=>{graph();cursor()};
+$('play').onclick=()=>{if(t>=300)ft=0;setPlay(!playing)};
+$('download').href=URL.createObjectURL(new Blob([D.csv],{type:'text/csv'}));render();
+</script></body></html>

@@ -1,0 +1,18 @@
+{
+  "source_day": "2025-05-20",
+  "start_utc": "16:00:00",
+  "duration_s": 7200,
+  "source_rows": 8796231,
+  "windows": {
+    "SEATTLE": {
+      "raw_reports": 24023,
+      "retained_reports": 2147,
+      "vessels": 67
+    },
+    "WASHINGTON": {
+      "raw_reports": 10716,
+      "retained_reports": 4223,
+      "vessels": 114
+    }
+  }
+}
